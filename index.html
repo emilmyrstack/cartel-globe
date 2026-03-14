@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080808">
+<title>Cartel Globe</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header id="hdr">
+    <div class="logo">CARTEL GLOBE</div>
+    <div class="hstats">
+      <div class="hstat"><label>Kassa</label><span class="val" id="h-cash">$10 000</span></div>
+      <div class="hstat"><label>Bank</label><span class="val" id="h-bank">$0</span></div>
+      <div class="hstat"><label>Skuld</label><span class="val danger" id="h-debt">$5 000</span></div>
+      <div class="hstat"><label>Dag</label><span class="val warn" id="h-day">1</span></div>
+      <div class="hstat"><label>Kvar</label><span class="val warn" id="h-left">99</span></div>
+      <div class="hstat"><label>Heat</label><span class="val" id="h-heat">●○○○○</span></div>
+    </div>
+    <div id="ticker-wrap"><div id="ticker-inner">⏳ Laddar marknadsinformation...</div></div>
+  </header>
+
+  <!-- BODY -->
+  <div id="body">
+
+    <!-- LEFT: CITIES TABLE -->
+    <div id="cities-panel">
+      <div id="cities-header">
+        <span id="cities-title">VÄRLDSMARKNADEN</span>
+        <span id="cities-sub">Klicka på en rad för att välja destination och se priser</span>
+      </div>
+      <div id="cities-table-wrap">
+        <table id="cities-table">
+          <thead>
+            <tr>
+              <th>Stad</th>
+              <th>Region</th>
+              <th>Risk</th>
+              <th>Klimat</th>
+              <th style="text-align:right">Avstånd</th>
+              <th style="text-align:center">✈ Flyg</th>
+              <th style="text-align:center">🚢 Båt</th>
+              <th style="text-align:center">🚛 Lastbil</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cities-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT: SIDEBAR -->
+    <aside id="side">
+      <div id="tabs">
+        <div class="tab on" onclick="showTab('city')">STAD</div>
+        <div class="tab"    onclick="showTab('inv')">LAGER</div>
+        <div class="tab"    onclick="showTab('market')">MARKNAD</div>
+        <div class="tab"    onclick="showTab('bank')">BANK</div>
+        <div class="tab"    onclick="showTab('upg')">UPPGR.</div>
+        <div class="tab"    onclick="showTab('hs')">HIGHSCORE</div>
+      </div>
+
+      <!-- CITY TAB -->
+      <div class="tabpane on" id="tab-city">
+        <div>
+          <div id="cp-name">AMSTERDAM</div>
+          <div id="cp-meta">EUROPA · RISK: LÅG · SVALT</div>
+        </div>
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>Substans</th>
+              <th style="text-align:right">Pris</th>
+              <th style="text-align:right">Efterfrågan</th>
+              <th style="text-align:right">Lager</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="price-rows"></tbody>
+        </table>
+        <div>
+          <div class="ptitle">TRANSPORT</div>
+          <div class="tgrid" id="tgrid">
+            <div style="color:var(--muted);font-size:12px;grid-column:1/-1">Välj destination i tabellen</div>
+          </div>
+          <button class="go-btn" id="go-btn" disabled onclick="UI.confirmTravel()">VÄLJ DESTINATION I TABELLEN</button>
+        </div>
+        <div>
+          <div class="ptitle">RYKTEN</div>
+          <div id="rumors-list"></div>
+        </div>
+      </div>
+
+      <!-- INVENTORY TAB -->
+      <div class="tabpane" id="tab-inv">
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:3px" id="cargo-lbl">LAGER: 0/60 kg</div>
+          <div id="cargo-track"><div id="cargo-track-fill" style="width:0%"></div></div>
+        </div>
+        <div id="inv-list"></div>
+        <div style="margin-top:auto;border-top:1px solid var(--border);padding-top:8px">
+          <div style="display:flex;justify-content:space-between;font-size:13px">
+            <span style="color:var(--muted)">PORTFÖLJVÄRDE</span>
+            <span style="color:var(--gold)" id="port-val">$0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MARKET TAB -->
+      <div class="tabpane" id="tab-market">
+        <div class="ptitle">BÄSTA MÖJLIGHETER</div>
+        <div id="deals-list"></div>
+        <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:6px">
+          <div class="ptitle">BÄST ATT SÄLJA DIN CARGO</div>
+          <div id="best-sell-list"></div>
+        </div>
+      </div>
+
+      <!-- BANK TAB -->
+      <div class="tabpane" id="tab-bank">
+        <div style="font-size:13px;color:var(--dim);line-height:1.8;margin-bottom:10px">
+          Banken är säker — beslagtas aldrig.<br>
+          Skulden ökar 10% var 7:e dag.
+        </div>
+        <div class="bank-group">
+          <div class="bank-label">SÄTT IN</div>
+          <div class="bank-row">
+            <input class="binput" type="number" id="dep-in" placeholder="Belopp...">
+            <button class="tbtn buy" onclick="UI.doDeposit()">SÄTT IN</button>
+          </div>
+        </div>
+        <div class="bank-group">
+          <div class="bank-label">TA UT</div>
+          <div class="bank-row">
+            <input class="binput" type="number" id="wit-in" placeholder="Belopp...">
+            <button class="tbtn sell" onclick="UI.doWithdraw()">TA UT</button>
+          </div>
+        </div>
+        <div class="bank-group">
+          <div class="bank-label">BETALA SKULD</div>
+          <div class="bank-row">
+            <input class="binput" type="number" id="pay-in" placeholder="Belopp...">
+            <button class="tbtn gold" onclick="UI.doPayDebt()">BETALA</button>
+          </div>
+        </div>
+        <div class="bank-totals">
+          <div class="bank-line"><span style="color:var(--muted)">Banksaldo</span><span style="color:var(--gold)" id="bank-bal">$0</span></div>
+          <div class="bank-line"><span style="color:var(--muted)">Skuld kvar</span><span style="color:var(--red)" id="bank-debt">$5 000</span></div>
+          <div class="bank-line"><span style="color:var(--muted)">Nettovärde</span><span id="bank-net" style="color:var(--gold)">$5 000</span></div>
+        </div>
+      </div>
+
+      <!-- UPGRADES TAB -->
+      <div class="tabpane" id="tab-upg">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Uppgraderingar gäller globalt hela spelet.</div>
+        <div id="upg-list"></div>
+      </div>
+
+      <!-- HIGHSCORE TAB -->
+      <div class="tabpane" id="tab-hs">
+        <div class="ptitle">GLOBAL HIGHSCORE</div>
+        <div id="hs-list"></div>
+        <div style="margin-top:8px;font-size:11px;color:var(--muted)" id="hs-note"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- STATUSBAR -->
+  <footer id="sb">
+    <span id="sb-loc">📍 Amsterdam</span>
+    <span id="sb-transport">✈ Flyg</span>
+    <span id="sb-cargo">📦 0/60 kg</span>
+    <span id="sb-heat">🌡 ●○○○○</span>
+    <span id="sb-tip">💡 Klicka på en stad i tabellen</span>
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="mbox">
+    <div class="mttl" id="mttl">BEKRÄFTA</div>
+    <div class="mbody" id="mbody"></div>
+    <div class="mbtns">
+      <button id="mok" onclick="UI.modalOk()">OK</button>
+      <button id="mcancel" onclick="UI.closeModal()">AVBRYT</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { CITIES, DRUGS, TRANSPORT, UPGRADES } from './data.js';
+import {
+  createGame, cargoCapacity, cargoUsed, cargoFree,
+  calcTravel, executeTravel, executeBuy, executeSell,
+  deposit, withdraw, payDebt, buyUpgrade,
+  calcScore, getRank
+} from './game.js';
+import { getHotDeals, getBestSellCity, getBasePrice } from './market.js';
+import { submitScore, fetchHighscores } from './supabase.js';
+
+// ── State ─────────────────────────────────────────────────────
+let G            = createGame();
+let selectedCity = null;
+let modalCb      = null;
+
+// ── Log ───────────────────────────────────────────────────────
+function addLog(msg, type = 'info') {
+  G.log.unshift({ msg, type, day: G.day });
+  if (G.log.length > 150) G.log.pop();
+  const el = document.getElementById('log-floating');
+  if (el) el.innerHTML = G.log.slice(0, 40).map(e =>
+    `<div class="lrow ${e.type}">[Dag ${e.day}] ${e.msg}</div>`
+  ).join('');
+}
+
+// ── Cities table ──────────────────────────────────────────────
+function travelInfo(toId, mode) {
+  if (toId === G.loc) return null;
+  const orig = G.transport;
+  G.transport = mode;
+  let info = null;
+  try { info = calcTravel(G, toId); } catch(e) {}
+  G.transport = orig;
+  return info;
+}
+
+function renderCitiesTable() {
+  const tbody = document.getElementById('cities-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  CITIES.forEach(c => {
+    try {
+      const isHere = c.id === G.loc;
+      const isSel  = c.id === selectedCity;
+      const fly    = travelInfo(c.id, 'fly');
+      const ship   = travelInfo(c.id, 'ship');
+      const road   = travelInfo(c.id, 'road');
+      const riskColor = c.risk <= 0.12 ? '#1a7a3c'
+                      : c.risk <= 0.22 ? '#b8860b'
+                      : c.risk <= 0.30 ? '#d4500a'
+                      : '#c0392b';
+      const tr = document.createElement('tr');
+      tr.className = isHere ? 'city-here' : isSel ? 'city-sel' : '';
+      if (!isHere) tr.onclick = () => handleCityClick(c.id);
+      tr.innerHTML = `
+        <td class="ct-name">${isHere ? '📍 ' : isSel ? '🎯 ' : ''}<b>${c.n}</b></td>
+        <td class="ct-region">${c.region}</td>
+        <td style="color:${riskColor};font-weight:600;white-space:nowrap">${c.rn}</td>
+        <td style="color:var(--muted)">${c.temp}</td>
+        <td style="text-align:right;color:var(--muted);font-family:var(--mono)">${fly ? fly.km.toLocaleString() + ' km' : '—'}</td>
+        <td class="ct-t">${fly  ? `${fly.days}d &nbsp; $${fly.cost.toLocaleString()}`  : isHere ? '—' : 'N/A'}</td>
+        <td class="ct-t">${ship ? `${ship.days}d &nbsp; $${ship.cost.toLocaleString()}` : isHere ? '—' : 'N/A'}</td>
+        <td class="ct-t">${road ? `${road.days}d &nbsp; $${road.cost.toLocaleString()}` : isHere ? '—' : 'N/A'}</td>
+        <td style="text-align:center">
+          ${isHere
+            ? '<span style="background:#1a1a18;color:#e6c84a;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:1px">HÄR</span>'
+            : `<button class="tbtn buy" onclick="event.stopPropagation();handleCityClick('${c.id}')">VÄLJ</button>`}
+        </td>`;
+      tbody.appendChild(tr);
+    } catch(e) {
+      console.error('Error rendering city row', c.id, e);
+    }
+  });
+}
+
+// ── City click ────────────────────────────────────────────────
+window.handleCityClick = function(cityId) {
+  if (cityId === G.loc) { showTab('city'); renderCityPanel(G.loc); return; }
+  selectedCity = cityId;
+  renderCitiesTable();
+  renderCityPanel(cityId);
+  renderTransportCards();
+  showTab('city');
+  const c = CITIES.find(x => x.id === cityId);
+  document.getElementById('go-btn').disabled   = false;
+  document.getElementById('go-btn').textContent = `✈ RES TILL ${c.n.toUpperCase()}`;
+  document.getElementById('sb-tip').textContent = `Destination: ${c.n} — välj transport och avgå`;
+};
+
+// ── City sidebar ──────────────────────────────────────────────
+function renderCityPanel(cityId) {
+  const c = CITIES.find(x => x.id === cityId);
+  document.getElementById('cp-name').textContent = c.n.toUpperCase();
+  document.getElementById('cp-meta').textContent =
+    `${c.region.toUpperCase()} · RISK: ${c.rn.toUpperCase()} · ${c.temp.toUpperCase()}`;
+
+  const isHere    = cityId === G.loc;
+  const locPrices = G.prices[G.loc];
+  const tbody     = document.getElementById('price-rows');
+  tbody.innerHTML = '';
+
+  DRUGS.forEach(d => {
+    const price   = G.prices[cityId][d.id];
+    const dem     = G.demand[cityId][d.id];
+    const myP     = locPrices[d.id];
+    const pct     = (price - myP) / myP;
+    const owned   = G.inv[d.id] || 0;
+    const cls     = !isHere ? (pct > 0.4 ? 'hot' : pct < -0.4 ? 'cheap' : 'norm') : 'norm';
+    const arrow   = !isHere ? (pct > 0 ? ' ↑' : ' ↓') : '';
+    const demLbl  = dem > 65
+      ? `<span style="color:var(--green)">${dem}% HÖG</span>`
+      : dem > 35
+      ? `<span style="color:var(--gold)">${dem}% MEDEL</span>`
+      : `<span style="color:var(--red)">${dem}% LÅG</span>`;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="dn">${d.n}</td>
+      <td class="pn ${cls}" style="white-space:nowrap">$${price.toLocaleString()}${arrow}</td>
+      <td style="text-align:right;font-size:12px">${demLbl}</td>
+      <td style="text-align:right;color:var(--muted);font-size:12px">${Math.round(50 + dem * 2)}</td>
+      <td style="text-align:center">
+        <div style="display:flex;gap:3px;justify-content:center">
+          ${isHere ? `<button class="tbtn buy" onclick="UI.openBuy('${d.id}')">KÖP</button>` : ''}
+          ${isHere && owned > 0 ? `<button class="tbtn sell" onclick="UI.openSell('${d.id}')">SÄLJ (${owned})</button>` : ''}
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  renderRumors();
+}
+
+// ── Transport cards ───────────────────────────────────────────
+function renderTransportCards() {
+  if (!selectedCity) {
+    document.getElementById('tgrid').innerHTML =
+      '<div style="color:var(--muted);font-size:12px;grid-column:1/-1">Välj destination i tabellen</div>';
+    return;
+  }
+  const avail = ['fly','ship','road'];
+  if (G.ownedUpgrades.includes('private_jet')) avail.push('private');
+  if (G.ownedUpgrades.includes('yacht_upg'))   avail.push('yacht');
+  if (G.ownedUpgrades.includes('drone_net'))   avail.push('drone');
+
+  document.getElementById('tgrid').innerHTML = avail.map(k => {
+    const t    = TRANSPORT[k];
+    const info = travelInfo(selectedCity, k);
+    if (!info) return '';
+    const cap   = G.ownedUpgrades.includes('warehouse') ? t.cap * 2 : t.cap;
+    const risk  = Math.round(t.riskMult * 100);
+    const rc    = risk > 120 ? 'var(--red)' : risk > 80 ? 'var(--gold)' : 'var(--green)';
+    return `<div class="tcard ${G.transport===k?'on':''}" onclick="UI.pickTransport('${k}',this)">
+      <span class="ti">${t.icon}</span>
+      <span class="tn">${t.n.toUpperCase()}</span>
+      <span class="td">${info.days}d · $${info.cost.toLocaleString()}</span>
+      <span class="tc">${cap} kg</span>
+      <span class="tr" style="color:${rc}">${risk}% risk</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Rumors ────────────────────────────────────────────────────
+function renderRumors() {
+  document.getElementById('rumors-list').innerHTML = G.rumors.slice(0,6).map(r => `
+    <div class="rumor">
+      <span class="rumor-text">${r.text}</span>
+      ${r.verified
+        ? '<span class="rumor-badge badge-true">VERIFIERAT</span>'
+        : '<span class="rumor-badge badge-false">OKLART</span>'}
+    </div>`).join('');
+}
+
+// ── Inventory ─────────────────────────────────────────────────
+function renderInventory() {
+  const used = cargoUsed(G), cap = cargoCapacity(G);
+  const el = document.getElementById('inv-list');
+  let portVal = 0, html = '';
+  DRUGS.forEach(d => {
+    const qty = G.inv[d.id] || 0;
+    if (!qty) return;
+    const lp = G.prices[G.loc][d.id];
+    portVal += qty * lp;
+    html += `<div class="inv-item">
+      <span class="inv-drug">${d.n}</span>
+      <div class="inv-right">
+        <span class="inv-val">$${lp.toLocaleString()}/enhet</span>
+        <span class="inv-qty">${qty} ${d.unit}</span>
+        <button class="tbtn sell" onclick="UI.openSell('${d.id}')">SÄLJ</button>
+      </div></div>`;
+  });
+  el.innerHTML = html || '<div style="color:var(--muted);padding:8px 0">Tomt lager</div>';
+  document.getElementById('port-val').textContent          = `$${portVal.toLocaleString()}`;
+  document.getElementById('cargo-lbl').textContent          = `LAGER: ${used}/${cap} kg`;
+  document.getElementById('cargo-track-fill').style.width   = `${Math.min(100,used/cap*100)}%`;
+  document.getElementById('sb-cargo').textContent           = `📦 ${used}/${cap} kg`;
+}
+
+// ── Market ────────────────────────────────────────────────────
+function renderMarket() {
+  const deals = getHotDeals(G);
+  document.getElementById('deals-list').innerHTML = deals.length
+    ? deals.map(deal => {
+        const drug = DRUGS.find(d => d.id === deal.drugId);
+        const city = CITIES.find(c => c.id === deal.cityId);
+        return `<div class="deal-row">
+          <span class="deal-margin">+${Math.round(deal.pct*100)}%</span>
+          <div class="deal-drug">${drug.n}</div>
+          <div class="deal-cities">Köp här → ${city.n} &nbsp; $${deal.buyPrice.toLocaleString()} → $${deal.sellPrice.toLocaleString()}</div>
+        </div>`;
+      }).join('')
+    : '<div style="color:var(--muted)">Inga uppenbara möjligheter just nu.</div>';
+
+  const owned = Object.keys(G.inv).filter(k => G.inv[k] > 0);
+  document.getElementById('best-sell-list').innerHTML = owned.length
+    ? owned.map(drugId => {
+        const best = getBestSellCity(G, drugId);
+        const drug = DRUGS.find(d => d.id === drugId);
+        if (!best) return '';
+        return `<div class="deal-row">
+          <span class="deal-margin">$${G.prices[best.id][drugId].toLocaleString()}</span>
+          <div class="deal-drug">${drug.n} (du har ${G.inv[drugId]})</div>
+          <div class="deal-cities">Bäst pris: ${best.n}</div>
+        </div>`;
+      }).join('')
+    : '<div style="color:var(--muted)">Du har inget lager.</div>';
+}
+
+// ── Upgrades ──────────────────────────────────────────────────
+function renderUpgrades() {
+  document.getElementById('upg-list').innerHTML = UPGRADES.map(u => {
+    const owned = G.ownedUpgrades.includes(u.id);
+    const can   = G.cash >= u.cost;
+    return `<div class="upg-card${owned?' owned':can?'':' cant'}"
+      ${!owned ? `onclick="UI.confirmUpgrade('${u.id}')"` : ''}>
+      <div class="upg-name">${owned?'✅ ':''}${u.n}</div>
+      <div class="upg-desc">${u.desc}</div>
+      <div class="upg-price${owned?' owned':''}">${owned?'KÖPT':'$'+u.cost.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Highscores ────────────────────────────────────────────────
+async function renderHighscores() {
+  const el = document.getElementById('hs-list');
+  el.innerHTML = '<div style="color:var(--muted)">Laddar...</div>';
+  const scores = await fetchHighscores(10);
+  el.innerHTML = scores.map((s, i) => `
+    <div class="hs-row">
+      <span class="hs-rank">${i+1}</span>
+      <span class="hs-name">${s.name||'???'}</span>
+      <span class="hs-score">$${Number(s.score).toLocaleString()}</span>
+      <span class="hs-title">${s.rank||'-'}</span>
+    </div>`).join('');
+  document.getElementById('hs-note').textContent = 'Anslut Supabase i supabase.js för global highscore.';
+}
+
+// ── Header ────────────────────────────────────────────────────
+function renderHeader() {
+  document.getElementById('h-cash').textContent  = `$${G.cash.toLocaleString()}`;
+  document.getElementById('h-bank').textContent  = `$${G.bank.toLocaleString()}`;
+  document.getElementById('h-debt').textContent  = G.debt > 0 ? `$${G.debt.toLocaleString()}` : 'BETALT';
+  document.getElementById('h-debt').className    = `val ${G.debt>0?'danger':'safe'}`;
+  document.getElementById('h-day').textContent   = G.day;
+  document.getElementById('h-left').textContent  = G.maxDays - G.day;
+  const hs = '●'.repeat(G.heat)+'○'.repeat(5-G.heat);
+  const hEl = document.getElementById('h-heat');
+  hEl.textContent = hs;
+  hEl.style.color = G.heat>3?'var(--red)':G.heat>2?'var(--hot)':'var(--green)';
+  document.getElementById('bank-bal').textContent  = `$${G.bank.toLocaleString()}`;
+  document.getElementById('bank-debt').textContent = `$${G.debt.toLocaleString()}`;
+  const net = G.cash + G.bank - G.debt;
+  const nEl = document.getElementById('bank-net');
+  nEl.textContent = `$${net.toLocaleString()}`;
+  nEl.style.color = net >= 0 ? 'var(--gold)' : 'var(--red)';
+  const loc = CITIES.find(c => c.id === G.loc);
+  document.getElementById('sb-loc').textContent       = `📍 ${loc.n}`;
+  document.getElementById('sb-transport').textContent = `${TRANSPORT[G.transport].icon} ${TRANSPORT[G.transport].n}`;
+  document.getElementById('sb-heat').textContent      = `🌡 ${hs}`;
+}
+
+// ── Ticker ────────────────────────────────────────────────────
+function updateTicker() {
+  const hot = [];
+  CITIES.forEach(c => {
+    DRUGS.forEach(d => {
+      const ratio = G.prices[c.id][d.id] / getBasePrice(c, d);
+      if (ratio > 1.9) hot.push(`🔥 ${d.n} i ${c.n}: $${G.prices[c.id][d.id].toLocaleString()} (+${Math.round((ratio-1)*100)}%)`);
+      if (ratio < 0.35) hot.push(`💚 ${d.n} i ${c.n}: $${G.prices[c.id][d.id].toLocaleString()} (−${Math.round((1-ratio)*100)}%)`);
+    });
+  });
+  if (hot.length) document.getElementById('ticker-inner').textContent = hot.join('   ·   ');
+}
+
+function renderAll() {
+  renderHeader();
+  renderInventory();
+  renderUpgrades();
+  updateTicker();
+  renderCitiesTable();
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+window.showTab = function(id) {
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  const names = {city:'STAD',inv:'LAGER',market:'MARKNAD',bank:'BANK',upg:'UPPGR.',hs:'HIGHSCORE'};
+  document.querySelectorAll('.tab').forEach(t => { if(t.textContent.trim()===names[id]) t.classList.add('on'); });
+  if (id==='market') renderMarket();
+  if (id==='hs')     renderHighscores();
+};
+
+// ── Modal ─────────────────────────────────────────────────────
+function showModal(title, body, okLabel, cb, hideCancel) {
+  document.getElementById('mttl').textContent     = title;
+  document.getElementById('mbody').innerHTML      = body;
+  document.getElementById('mok').textContent      = okLabel || 'OK';
+  document.getElementById('mcancel').style.display = hideCancel ? 'none' : '';
+  modalCb = cb;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  modalCb = null;
+}
+
+// ── Game over ─────────────────────────────────────────────────
+async function gameOver() {
+  const score = calcScore(G);
+  const rank  = getRank(score);
+  const name  = prompt(`SPELET SLUT!\nNetto: $${score.toLocaleString()}\n\nAnge ditt namn:`) || 'Anonym';
+  await submitScore(name, score, G.day, rank.title);
+  const scores = await fetchHighscores(5);
+  showModal(
+    'SPELET SLUT',
+    `100 dagar är slut!<br><br>
+     Kassa: $${G.cash.toLocaleString()}<br>
+     Bank: $${G.bank.toLocaleString()}<br>
+     Skuld: $${G.debt.toLocaleString()}<br><br>
+     <b style="font-size:16px;color:var(--gold)">NETTO: $${score.toLocaleString()}</b><br>
+     <span style="font-size:20px">${rank.emoji} ${rank.title}</span><br><br>
+     <b>TOP 5:</b><br>${scores.map((s,i)=>`${i+1}. ${s.name} — $${Number(s.score).toLocaleString()}`).join('<br>')}`,
+    'SPELA IGEN', () => location.reload(), true
+  );
+}
+
+// ── UI (global onclick handlers) ──────────────────────────────
+window.UI = {
+  pickTransport(mode, el) {
+    G.transport = mode;
+    document.querySelectorAll('.tcard').forEach(e => e.classList.remove('on'));
+    el.classList.add('on');
+    document.getElementById('sb-transport').textContent = `${TRANSPORT[mode].icon} ${TRANSPORT[mode].n}`;
+  },
+
+  confirmTravel() {
+    if (!selectedCity || selectedCity === G.loc) return;
+    const info = calcTravel(G, selectedCity);
+    if (!info) return;
+    const c = info.to, t = info.transport;
+    showModal(
+      `RES TILL ${c.n.toUpperCase()}`,
+      `Destination: <b>${c.n}</b><br>
+       Transport: <b>${t.n}</b><br>
+       Avstånd: <b>${info.km.toLocaleString()} km</b><br>
+       Restid: <b>${info.days} dag${info.days>1?'ar':''}</b><br>
+       Kostnad: <span style="color:var(--gold)">$${info.cost.toLocaleString()}</span><br>
+       Kapacitet: <b>${cargoCapacity(G)} kg</b><br><br>
+       Polisrisk: <b style="color:${c.risk>.25?'var(--red)':c.risk>.15?'var(--gold)':'var(--green)'}">${c.rn}</b>
+       ${G.ownedUpgrades.includes('bribe_net') ? '<br><span style="color:var(--green)">✅ Mutnätverk: −25% risk</span>' : ''}
+       ${G.ownedUpgrades.includes('forgery') && G.transport==='fly' ? '<br><span style="color:var(--green)">✅ Falska papper: tull skippad</span>' : ''}`,
+      'AVGÅ',
+      () => {
+        const ok = executeTravel(G, selectedCity, addLog);
+        if (ok) {
+          selectedCity = null;
+          document.getElementById('go-btn').disabled   = true;
+          document.getElementById('go-btn').textContent = 'VÄLJ DESTINATION I TABELLEN';
+          document.getElementById('sb-tip').textContent = '💡 Klicka på en stad i tabellen';
+          renderAll();
+          renderCityPanel(G.loc);
+          renderTransportCards();
+          showTab('city');
+          if (G.day >= G.maxDays) gameOver();
+        }
+      }
+    );
+  },
+
+  openBuy(drugId) {
+    const d = DRUGS.find(x => x.id === drugId);
+    let price = G.prices[G.loc][drugId];
+    if (G.ownedUpgrades.includes('bog_connect') && (drugId==='coke'||drugId==='crack'))   price = Math.round(price*.6);
+    if (G.ownedUpgrades.includes('bkk_connect') && (drugId==='heroin'||drugId==='opi'))   price = Math.round(price*.6);
+    const maxQty = Math.min(Math.floor(G.cash/price), Math.floor(cargoFree(G)/d.size));
+    if (maxQty <= 0) { addLog('Inte råd eller fullt lager!','bad'); return; }
+    showModal(
+      `KÖPA ${d.n.toUpperCase()}`,
+      `Pris: <span style="color:var(--gold)">$${price.toLocaleString()}</span>/${d.unit}<br>
+       Max: <b>${maxQty}</b> · ${d.size} kg/enhet · ${cargoFree(G)} kg ledigt<br><br>
+       Antal: <input type="number" class="qty-input" id="qty-in" min="1" max="${maxQty}" value="${Math.min(5,maxQty)}"><br><br>
+       Totalt: <span style="color:var(--gold)" id="trade-total">$${(Math.min(5,maxQty)*price).toLocaleString()}</span>`,
+      'KÖPA',
+      () => { executeBuy(G, drugId, Math.min(+document.getElementById('qty-in').value||1, maxQty), addLog); renderAll(); renderCityPanel(G.loc); }
+    );
+    setTimeout(() => {
+      const qi = document.getElementById('qty-in');
+      if (qi) qi.oninput = () => { document.getElementById('trade-total').textContent = `$${(+qi.value*price).toLocaleString()}`; };
+    }, 50);
+  },
+
+  openSell(drugId) {
+    const d = DRUGS.find(x => x.id === drugId);
+    const price = G.prices[G.loc][drugId];
+    const owned = G.inv[drugId] || 0;
+    if (!owned) { addLog('Ingenting att sälja!','bad'); return; }
+    showModal(
+      `SÄLJA ${d.n.toUpperCase()}`,
+      `Pris: <span style="color:var(--gold)">$${price.toLocaleString()}</span>/${d.unit}<br>
+       Du har: <b>${owned} ${d.unit}</b><br><br>
+       Antal: <input type="number" class="qty-input" id="qty-in" min="1" max="${owned}" value="${owned}"><br><br>
+       Totalt: <span style="color:var(--gold)" id="trade-total">$${(owned*price).toLocaleString()}</span>`,
+      'SÄLJA',
+      () => { executeSell(G, drugId, Math.min(+document.getElementById('qty-in').value||1, owned), addLog); renderAll(); renderCityPanel(G.loc); }
+    );
+    setTimeout(() => {
+      const qi = document.getElementById('qty-in');
+      if (qi) qi.oninput = () => { document.getElementById('trade-total').textContent = `$${(+qi.value*price).toLocaleString()}`; };
+    }, 50);
+  },
+
+  confirmUpgrade(uid) {
+    const u = UPGRADES.find(x => x.id === uid);
+    showModal(u.n.toUpperCase(),
+      `${u.desc}<br><br>Kostnad: <span style="color:var(--gold)">$${u.cost.toLocaleString()}</span>`,
+      'KÖP', () => { buyUpgrade(G, u.id, addLog); renderAll(); }
+    );
+  },
+
+  doDeposit()  { if (deposit(G,  +document.getElementById('dep-in').value, addLog)) renderAll(); },
+  doWithdraw() { if (withdraw(G, +document.getElementById('wit-in').value, addLog)) renderAll(); },
+  doPayDebt()  { if (payDebt(G,  +document.getElementById('pay-in').value, addLog)) renderAll(); },
+  modalOk()    { closeModal(); if (modalCb) { modalCb(); modalCb = null; } },
+  closeModal,
+};
+
+// ── Init ──────────────────────────────────────────────────────
+renderCityPanel('ams');
+renderTransportCards();
+renderAll();
+
+// Floating log at bottom of cities panel
+const lp = document.createElement('div');
+lp.id = 'log-floating';
+lp.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(8,8,8,.93);border-top:1px solid #1e1e1e;padding:8px 14px;max-height:100px;overflow-y:auto;pointer-events:none;';
+const cp = document.getElementById('cities-panel');
+cp.style.position = 'relative';
+cp.appendChild(lp);
+
+addLog('Välkommen till Cartel Globe. 100 dagar. 25 städer. 15 substanser.', 'event');
+addLog('Du börjar i Amsterdam — $10 000 kassa, $5 000 skuld.', 'info');
+addLog('Klicka på en stad i tabellen för att börja handla.', 'info');
+
+// Auto-fluctuate market every 20s
+setInterval(() => {
+  import('./market.js').then(m => {
+    m.fluctuateMarket(G);
+    updateTicker();
+    if (document.getElementById('tab-city').classList.contains('on'))
+      renderCityPanel(selectedCity || G.loc);
+    renderCitiesTable();
+  });
+}, 20000);
+</script>
+</body>
+</html>
